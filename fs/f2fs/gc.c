@@ -1784,7 +1784,12 @@ static int do_garbage_collect(struct f2fs_sb_info *sbi,
 		if (IS_CURSEC(sbi, GET_SEC_FROM_SEG(sbi, segno))) {
 			f2fs_err(sbi, "%s: segment %u is used by log",
 							__func__, segno);
-			f2fs_bug_on(sbi, 1);
+			/*
+			 * A current section can be reached by the pinned
+			 * fallocate/writeback race; skipping it is safe.
+			 * Flag the fs for fsck instead of panicking.
+			 */
+			set_sbi_flag(sbi, SBI_NEED_FSCK);
 			goto skip;
 		}
 
@@ -2038,6 +2043,8 @@ int f2fs_gc_range(struct f2fs_sb_info *sbi,
 
 	if (unlikely(f2fs_cp_error(sbi)))
 		return -EIO;
+	if (unlikely(start_seg > end_seg))
+		return -EINVAL;
 
 	for (segno = start_seg; segno <= end_seg; segno += sbi->segs_per_sec) {
 		struct gc_inode_list gc_list = {

@@ -122,12 +122,12 @@ static void fuse_file_put(struct inode *inode, struct fuse_file *ff,
 		       fuse_release_finalize,
 		       inode, ff);
 	if (fer.ret) {
-		fuse_release_end(ff->fm, args, 0);
+		if (args)
+			fuse_release_end(ff->fm, args, 0);
 	} else
 #endif
 	if (!args) {
 		/* Do nothing when client does not implement 'open' */
-		fuse_release_end(ff->fm, args, 0);
 	} else if (sync) {
 		fuse_simple_request(ff->fm, args);
 		fuse_release_end(ff->fm, args, 0);
