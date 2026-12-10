@@ -741,6 +741,7 @@ static void damon_do_apply_schemes(struct damon_ctx *c,
 		struct timespec64 begin, end;
 		unsigned long sz_applied = 0;
 		bool skip = false;
+		int err = 0;
 
 		if (!s->wmarks.activated)
 			continue;
@@ -797,7 +798,10 @@ clean_charge_from_skip:
 				damon_split_region_at(t, r, sz);
 			}
 			ktime_get_coarse_ts64(&begin);
-			sz_applied = c->ops.apply_scheme(c, t, r, s);
+			if (c->callback.before_damos_apply)
+				err = c->callback.before_damos_apply(c, t, r, s);
+			if (!err)
+				sz_applied = c->ops.apply_scheme(c, t, r, s);
 			ktime_get_coarse_ts64(&end);
 			quota->total_charged_ns += timespec64_to_ns(&end) -
 				timespec64_to_ns(&begin);
